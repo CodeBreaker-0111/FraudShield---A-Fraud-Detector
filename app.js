@@ -92,36 +92,74 @@ document.querySelectorAll(".navbtn").forEach(btn => {
 
 // ─── Analyze ──────────────────────────────────────────────────────────
 function analyze() {
-  const btn = document.getElementById("runBtn");
-  const lbl = document.getElementById("runBtnLabel");
-  btn.disabled = true;
-  lbl.textContent = "Analyzing...";
+    const btn = document.getElementById("runBtn");
+    const lbl = document.getElementById("runBtnLabel");
 
-  const features = {
-    amount:       parseFloat(document.getElementById("amount").value) || 0,
-    hour:         parseInt(document.getElementById("hour").value) || 0,
-    distance:     parseFloat(document.getElementById("distance").value) || 0,
-    txnPerHour:   parseInt(document.getElementById("txnPerHour").value) || 1,
-    avgSpend:     parseFloat(document.getElementById("avgSpend").value) || 15000,
-    newDevice:    parseInt(document.getElementById("newDevice").value),
-    merchantRisk: MERCHANT_RISK[document.getElementById("merchantCat").value] || 0.15,
-    cardType:     document.getElementById("cardType").value,
-    international:parseInt(document.getElementById("international").value),
-  };
+    btn.disabled = true;
+    lbl.textContent = "Analyzing...";
 
-  setTimeout(() => {
-    const { probability, computed } = predictFraud(features);
-    const pct   = Math.round(probability * 100);
-    const level = pct >= 65 ? "high" : pct >= 30 ? "medium" : "low";
-    const verdicts = {
-      low:    "Transaction looks legitimate. No action required.",
-      medium: "Suspicious patterns detected. Consider sending an OTP verification to the cardholder.",
-      high:   "High fraud probability. Recommend blocking this transaction and alerting the cardholder immediately.",
-    };
-    renderResult({ pct, level, verdict: verdicts[level], factors: explainFactors(features, computed) });
-    btn.disabled = false;
-    lbl.textContent = "Run Analysis";
-  }, 400);
+    try {
+
+        const features = {
+            amount: Number(document.getElementById("amount").value) || 0,
+            hour: Number(document.getElementById("hour").value) || 0,
+            distance: Number(document.getElementById("distance").value) || 0,
+            txnPerHour: Number(document.getElementById("txnPerHour").value) || 1,
+            avgSpend: Number(document.getElementById("avgSpend").value) || 15000,
+            newDevice: Number(document.getElementById("newDevice").value),
+            merchantRisk: MERCHANT_RISK[
+                document.getElementById("merchantCat").value
+            ] || 0.15,
+            cardType: document.getElementById("cardType").value,
+            international: Number(document.getElementById("international").value)
+        };
+
+        setTimeout(() => {
+
+            try {
+
+                const result = predictFraud(features);
+
+                const pct = Math.round(result.probability * 100);
+
+                const level =
+                    pct >= 65 ? "high" :
+                    pct >= 30 ? "medium" :
+                    "low";
+
+                renderResult({
+                    pct,
+                    level,
+                    verdict: {
+                        low: "Transaction looks legitimate.",
+                        medium: "Suspicious transaction detected.",
+                        high: "High fraud probability!"
+                    }[level],
+                    factors: explainFactors(features, result.computed)
+                });
+
+            } catch (err) {
+
+                console.error(err);
+                alert("Error while analyzing transaction.\nCheck browser console.");
+
+            } finally {
+
+                btn.disabled = false;
+                lbl.textContent = "Run Analysis";
+
+            }
+
+        },400);
+
+    } catch(err){
+
+        console.error(err);
+
+        btn.disabled=false;
+        lbl.textContent="Run Analysis";
+
+    }
 }
 
 function renderResult({ pct, level, verdict, factors }) {
