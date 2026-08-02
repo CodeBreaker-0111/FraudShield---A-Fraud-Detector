@@ -5,7 +5,7 @@ const MERCHANT_RISK = {
   atm: 0.35, jewelry: 0.45, gaming: 0.55,
 };
 
-function predictFraud(features) {
+function predictFraudDefault(features) {
   const { amount, hour, distance, txnPerHour, avgSpend, newDevice, merchantRisk, cardType, international } = features;
   const amountRatio  = amount / Math.max(avgSpend / 30, 1);
   const isNight      = (hour >= 1 && hour <= 5) ? 1 : 0;
@@ -539,7 +539,7 @@ function trainFromCSV(rows, header) {
 }
 
 // Override predictFraud when trained model exists
-const _originalPredict = predictFraud;
+const _originalPredict = predictFraudDefault;
 function predictFraud(features) {
   if (!window.trainedModel) return _originalPredict(features);
 
